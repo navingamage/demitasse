@@ -61,7 +61,11 @@ public final class ConstantPool {
 
     /** Resolves a Fieldref/Methodref/InterfaceMethodref into its three strings. */
     public Ref ref(int index) {
-        Constant.MemberRef m = at(index, Constant.MemberRef.class);
+        return ref(at(index, Constant.MemberRef.class));
+    }
+
+    /** As {@link #ref(int)}, for an entry already in hand. */
+    public Ref ref(Constant.MemberRef m) {
         Constant.NameAndType nat = nameAndType(m.nameAndTypeIndex());
         return new Ref(className(m.classIndex()), utf8(nat.nameIndex()), utf8(nat.descriptorIndex()));
     }
