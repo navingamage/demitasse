@@ -1,0 +1,6 @@
+target/
+*.class
+!src/test/resources/**/*.class
+.idea/
+*.iml
+.DS_Store
