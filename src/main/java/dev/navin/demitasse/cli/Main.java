@@ -4,6 +4,8 @@ import dev.navin.demitasse.classfile.ClassFile;
 import dev.navin.demitasse.classfile.ClassFileReader;
 import dev.navin.demitasse.classfile.ClassFormatException;
 import dev.navin.demitasse.disasm.Disassembler;
+import dev.navin.demitasse.runtime.ClassPath;
+import dev.navin.demitasse.runtime.VmError;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -19,11 +21,16 @@ public final class Main {
             demitasse - a small JVM
 
             usage:
-              demitasse disasm [-p] <file.class>...   disassemble, like javap -c
+              demitasse disasm [-p] <file.class>...        disassemble, like javap -c
                   -p    also dump the constant pool
 
-            exit status: 0 on success, 1 on a bad class file, 2 on bad usage
-            """;
+              demitasse run [-cp <path>] <class> [args...]  interpret a program
+                  -cp   class path: directories and jars, separated by '%s'
+                        (defaults to the current directory)
+
+            exit status: 0 on success, 1 on a failure in the program or its
+            class files, 2 on bad usage
+            """.formatted(java.io.File.pathSeparator);
 
     public static void main(String[] args) {
         System.exit(run(args, new PrintWriter(System.out, true), new PrintWriter(System.err, true)));
@@ -38,12 +45,50 @@ public final class Main {
 
         return switch (args[0]) {
             case "disasm" -> disasm(args, out, err);
+            case "run" -> runProgram(args, out, err);
             default -> {
                 err.println("unknown command: " + args[0]);
                 err.print(USAGE);
                 yield 2;
             }
         };
+    }
+
+    private static int runProgram(String[] args, PrintWriter out, PrintWriter err) {
+        String classPathSpec = ".";
+        int i = 1;
+        while (i < args.length && args[i].startsWith("-")) {
+            if (args[i].equals("-cp") || args[i].equals("-classpath")) {
+                if (i + 1 >= args.length) {
+                    err.println("run: " + args[i] + " needs an argument");
+                    return 2;
+                }
+                classPathSpec = args[++i];
+                i++;
+            } else {
+                err.println("run: unknown option " + args[i]);
+                return 2;
+            }
+        }
+        if (i >= args.length) {
+            err.println("run: no main class given");
+            return 2;
+        }
+
+        String mainClass = args[i++];
+        List<String> programArgs = List.of(args).subList(i, args.length);
+
+        try (ClassPath classPath = ClassPath.parse(classPathSpec)) {
+            return new Launcher(classPath, out, err).run(mainClass, programArgs);
+        } catch (IOException e) {
+            err.println("run: " + e.getMessage());
+            return 1;
+        } catch (VmError e) {
+            // The machine gave up, which is our bug, not the program's. Say so
+            // plainly rather than dressing it up as a program failure.
+            err.println("demitasse: internal error: " + e.getMessage());
+            return 1;
+        }
     }
 
     private static int disasm(String[] args, PrintWriter out, PrintWriter err) {

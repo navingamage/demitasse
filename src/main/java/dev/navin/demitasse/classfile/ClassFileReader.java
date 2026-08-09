@@ -120,6 +120,7 @@ public final class ClassFileReader {
             case "SourceFile" -> new Attribute.SourceFile(r.u2());
             case "LineNumberTable" -> readLineNumberTable();
             case "Signature" -> new Attribute.Signature(r.u2());
+            case "BootstrapMethods" -> readBootstrapMethods();
             default -> new Attribute.Raw(name, r.bytes((int) length));
         };
 
@@ -157,6 +158,21 @@ public final class ClassFileReader {
             indices.add(r.u2());
         }
         return new Attribute.Exceptions(List.copyOf(indices));
+    }
+
+    private Attribute.BootstrapMethods readBootstrapMethods() {
+        int count = r.u2();
+        List<Attribute.BootstrapMethods.Entry> entries = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            int handleIndex = r.u2();
+            int argumentCount = r.u2();
+            List<Integer> arguments = new ArrayList<>(argumentCount);
+            for (int j = 0; j < argumentCount; j++) {
+                arguments.add(r.u2());
+            }
+            entries.add(new Attribute.BootstrapMethods.Entry(handleIndex, List.copyOf(arguments)));
+        }
+        return new Attribute.BootstrapMethods(List.copyOf(entries));
     }
 
     private Attribute.LineNumberTable readLineNumberTable() {

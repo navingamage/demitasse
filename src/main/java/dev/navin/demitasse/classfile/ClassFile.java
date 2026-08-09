@@ -48,6 +48,13 @@ public record ClassFile(int minorVersion,
                 .findFirst();
     }
 
+    public Optional<Attribute.BootstrapMethods> bootstrapMethods() {
+        return attributes.stream()
+                .filter(Attribute.BootstrapMethods.class::isInstance)
+                .map(Attribute.BootstrapMethods.class::cast)
+                .findFirst();
+    }
+
     public Optional<String> sourceFile() {
         return attributes.stream()
                 .filter(Attribute.SourceFile.class::isInstance)

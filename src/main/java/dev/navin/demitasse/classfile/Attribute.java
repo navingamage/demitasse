@@ -91,6 +91,19 @@ public sealed interface Attribute {
         }
     }
 
+    /**
+     * {@code BootstrapMethods} (JVMS 4.7.23): the table {@code invokedynamic}
+     * indexes into. Without it an {@code InvokeDynamic} constant is only half a
+     * reference — it names the call site but not what builds it.
+     */
+    record BootstrapMethods(List<Entry> entries) implements Attribute {
+        @Override public String name() { return "BootstrapMethods"; }
+
+        /** One bootstrap: the method handle to call, and its constant arguments. */
+        public record Entry(int methodHandleIndex, List<Integer> argumentIndexes) {
+        }
+    }
+
     /** {@code Signature} (JVMS 4.7.9): the generic type, erased out of the descriptor. */
     record Signature(int signatureIndex) implements Attribute {
         @Override public String name() { return "Signature"; }
